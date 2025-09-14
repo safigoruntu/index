@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title id="appTitle">Airdrop Mining App</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0F172A; /* Slate 900 */
+            color: #F8FAFC; /* Slate 50 */
+            overscroll-behavior: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .main-container {
+            background: #1E293B; /* Slate 800 */
+            min-height: 100vh;
+        }
+        .glass-effect {
+            background: rgba(30, 41, 59, 0.6); /* Slate 800 with opacity */
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(51, 65, 85, 0.5); /* Slate 700 with opacity */
+        }
+        .btn-primary {
+            background: linear-gradient(90deg, #8B5CF6, #EC4899);
+            transition: all 0.3s ease;
+        }
+        .btn-primary:hover {
+            box-shadow: 0 0 20px rgba(139, 92, 246, 0.5);
+        }
+        .btn-primary:disabled {
+            background: #475569; /* Slate 600 */
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+        .nav-item.active {
+            color: #A78BFA; /* Violet 400 */
+        }
+        .task-completed {
+            background-color: #16A34A; /* Green 600 */
+            border-color: #16A34A;
+        }
+        @keyframes pulse {
+            0%, 100% {
+                transform: scale(1);
+                box-shadow: 0 0 0 0 rgba(167, 139, 250, 0.7);
+            }
+            50% {
+                transform: scale(1.05);
+                box-shadow: 0 0 20px 10px rgba(167, 139, 250, 0);
+            }
+        }
+        .pulse-animation {
+            animation: pulse 2s infinite;
+        }
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+        .coin-animation {
+            animation: float 3s ease-in-out infinite;
+            overflow: hidden;
+        }
+        .coin-animation img, .coin-animation video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 50%;
+        }
+        .screen { display: none; }
+        .screen.active { display: flex; flex-direction: column; }
+        .tab-content { display: none; }
+        .tab-content.active { display: flex; flex-direction: column; }
+        .fixed-width-numbers {
+            font-variant-numeric: tabular-nums;
+        }
+    </style>
+</head>
+<body class="overscroll-none">
+
+    <div id="login-screen" class="screen min-h-screen w-full justify-center items-center p-6 bg-slate-900">
+        <div class="w-full max-w-sm text-center">
+            <h1 class="text-4xl font-bold text-white mb-2">Hoş Geldiniz!</h1>
+            <p class="text-slate-400 mb-8">Puanlarınızı biriktirmeye başlayın.</p>
+            <div class="space-y-4">
+                <input id="login-email" type="email" placeholder="E-posta Adresi" class="w-full bg-slate-800 border border-slate-700 rounded-lg p-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-violet-500">
+                <input id="login-password" type="password" placeholder="Şifre" class="w-full bg-slate-800 border border-slate-700 rounded-lg p-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-violet-500">
+                <button id="login-btn" class="w-full btn-primary text-white font-bold py-3 rounded-lg">Giriş Yap</button>
+            </div>
+            <p class="text-slate-400 mt-6">
+                Hesabınız yok mu? <a href="#" id="show-register" class="font-semibold text-violet-400">Kayıt Olun</a>
+            </p>
+        </div>
+    </div>
+
+    <div id="register-screen" class="screen min-h-screen w-full justify-center items-center p-6 bg-slate-900">
+        <div class="w-full max-w-sm text-center">
+            <h1 class="text-4xl font-bold text-white mb-2">Hesap Oluştur</h1>
+            <p class="text-slate-400 mb-8">Aramıza katılın ve kazanmaya başlayın.</p>
+            <div class="space-y-4">
+                <input id="register-username" type="text" placeholder="Kullanıcı Adı" class="w-full bg-slate-800 border border-slate-700 rounded-lg p-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-violet-500">
+                <input id="register-email" type="email" placeholder="E-posta Adresi" class="w-full bg-slate-800 border border-slate-700 rounded-lg p-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-violet-500">
+                <input id="register-password" type="password" placeholder="Şifre" class="w-full bg-slate-800 border border-slate-700 rounded-lg p-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-violet-500">
+                <button id="register-btn" class="w-full btn-primary text-white font-bold py-3 rounded-lg">Kayıt Ol</button>
+            </div>
+            <p class="text-slate-400 mt-6">
+                Zaten bir hesabınız var mı? <a href="#" id="show-login" class="font-semibold text-violet-400">Giriş Yapın</a>
+            </p>
+        </div>
+    </div>
+
+    <div id="main-app-screen" class="screen min-h-screen w-full main-container">
+        <header class="p-4 glass-effect sticky top-0 z-10">
+            <div class="flex justify-between items-center">
+                <div>
+                    <p id="display-username" class="font-bold text-lg sm:text-xl">Kullanıcı Adı</p>
+                    <p class="text-xs text-slate-400">Telegram: <span id="display-telegram-user">@telegramuser</span></p>
+                </div>
+                <div class="text-right">
+                    <p class="font-bold text-2xl sm:text-3xl text-amber-400 fixed-width-numbers"><span id="total-points">0.0000</span></p>
+                    <p class="text-xs text-slate-400">Toplam Puan</p>
+                </div>
+            </div>
+        </header>
+
+        <main class="flex-grow p-4 pb-24">
+            <div id="mining-tab" class="tab-content items-center justify-center text-center pt-8 active">
+                <div id="logo-container" class="coin-animation w-48 h-48 sm:w-64 sm:h-64 bg-gradient-to-br from-amber-300 to-amber-500 rounded-full flex items-center justify-center shadow-lg mb-8">
+                </div>
+                <p class="text-slate-400">Mevcut Kazanç</p>
+                <h2 id="live-earning" class="text-5xl sm:text-6xl font-bold my-2 fixed-width-numbers">0.0000</h2>
+                <div id="timer-container" class="my-4">
+                    <p class="text-slate-300">Kalan Süre</p>
+                    <p id="mining-timer" class="text-2xl font-semibold text-violet-400 fixed-width-numbers">24:00:00</p>
+                </div>
+                <div class="grid grid-cols-2 gap-4 mt-6 w-full max-w-xs text-left">
+                    <div class="bg-slate-700 p-3 rounded-lg">
+                        <p class="text-sm text-slate-400">Kazım Hızı (Hashrate)</p>
+                        <p id="hashrate-display" class="font-semibold text-lg text-green-400 fixed-width-numbers">100/gün</p>
+                    </div>
+                    <div class="bg-slate-700 p-3 rounded-lg">
+                        <p class="text-sm text-slate-400">Çarpan</p>
+                        <p id="multiplier-display" class="font-semibold text-lg text-violet-400 fixed-width-numbers">x1.0</p>
+                    </div>
+                </div>
+                <button id="mining-button" class="w-full max-w-xs btn-primary text-white font-bold py-4 px-4 rounded-full mt-6 text-lg pulse-animation">
+                    <span id="miningButtonText">Kazımı Başlat</span>
+                </button>
+                <div id="task-warning" class="hidden mt-4 text-red-400 text-sm">
+                    Kazımı başlatmak için tüm görevleri tamamlamalısınız.
+                </div>
+            </div>
+
+            <div id="tasks-tab" class="tab-content gap-4">
+                <h2 id="tasksTitle" class="text-2xl font-bold mb-4">Görevler</h2>
+                <p class="text-slate-400 mb-6">Kazımı başlatabilmek için aşağıdaki görevleri tamamlayın.</p>
+                <div id="task-list-container" class="space-y-4">
+                    </div>
+            </div>
+
+            <div id="referral-tab" class="tab-content items-center text-center">
+                <h2 id="refLinkText" class="text-2xl font-bold mb-4">Arkadaşlarını Davet Et</h2>
+                <p class="text-slate-400 mb-6">Her davet ettiğin aktif arkadaşın kazım hızını <span class="text-green-400">x0.2</span> artırır.</p>
+                <div class="w-full p-4 glass-effect rounded-lg">
+                    <p class="text-sm text-slate-300">Toplam Davet</p>
+                    <p id="referral-count" class="text-4xl font-bold text-green-400 my-2 fixed-width-numbers">0</p>
+                </div>
+                <div class="w-full p-4 mt-6 glass-effect rounded-lg">
+                    <p class="text-sm text-slate-300 mb-2">Davet Linkin</p>
+                    <div class="flex gap-2">
+                        <input id="referral-link" type="text" readonly class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-300 text-sm" value="https://t.me/yourairdrop_bot?start=12345">
+                        <button id="copy-ref-link" class="bg-violet-500 p-2 rounded-lg text-white">
+                            <i data-lucide="copy" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="w-full p-4 mt-6 glass-effect rounded-lg">
+                    <h3 class="font-semibold mb-4">Davet Edilenler</h3>
+                    <div id="referral-list" class="space-y-3">
+                    </div>
+                </div>
+            </div>
+
+            <div id="airdrop-tab" class="tab-content gap-4">
+                 <h2 id="airdropTitle" class="text-2xl font-bold mb-4">Airdrop Pazarı</h2>
+                 <p class="text-slate-400 mb-6">Topladığın puanlarla airdrop'ları talep et.</p>
+                 <div id="airdrop-list-container" class="w-full space-y-4">
+                 </div>
+            </div>
+
+            <div id="partners-tab" class="tab-content gap-4">
+                <h2 class="text-2xl font-bold mb-4">Partnerlerimiz</h2>
+                <p class="text-slate-400 mb-6">İş birliği yaptığımız projeleri keşfet.</p>
+                <div id="partner-list-container" class="w-full space-y-4">
+                    </div>
+            </div>
+
+            <div id="profile-tab" class="tab-content gap-4">
+                <h2 class="text-2xl font-bold mb-4">Profilim</h2>
+                <div class="glass-effect p-6 rounded-lg space-y-4">
+                    <div class="flex items-center gap-4">
+                        <i data-lucide="user-circle-2" class="w-10 h-10 text-violet-400"></i>
+                        <div>
+                            <p class="text-slate-400 text-sm">Kullanıcı Adı</p>
+                            <p id="profile-username" class="font-semibold text-lg"></p>
+                        </div>
+                    </div>
+                    <hr class="border-slate-700">
+                    <div class="flex items-center gap-4">
+                        <i data-lucide="mail" class="w-10 h-10 text-violet-400"></i>
+                        <div>
+                            <p class="text-slate-400 text-sm">E-posta Adresi</p>
+                            <p id="profile-email" class="font-semibold text-lg"></p>
+                        </div>
+                    </div>
+                    <hr class="border-slate-700">
+                    <div class="flex items-center gap-4">
+                        <i data-lucide="send" class="w-10 h-10 text-violet-400"></i>
+                        <div>
+                            <p class="text-slate-400 text-sm">Telegram ID</p>
+                            <p id="profile-telegram" class="font-semibold text-lg"></p>
+                        </div>
+                    </div>
+                    <hr class="border-slate-700">
+                    <div class="flex items-center gap-4">
+                        <i data-lucide="award" class="w-10 h-10 text-violet-400"></i>
+                        <div>
+                            <p class="text-slate-400 text-sm">Tamamlanan Görev Sayısı</p>
+                            <p id="profile-tasks-count" class="font-semibold text-lg"></p>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-8 flex flex-col gap-4">
+                    <button id="admin-panel-btn" class="hidden w-full bg-blue-600 text-white font-bold py-3 px-4 rounded-lg transition-colors hover:bg-blue-500">
+                        Yönetici Paneli
+                    </button>
+                    <button id="logout-btn" class="w-full bg-slate-700 text-white font-bold py-3 px-4 rounded-lg transition-colors hover:bg-slate-600">
+                        Çıkış Yap
+                    </button>
+                    <button id="delete-account-btn" class="w-full bg-red-600 text-white font-bold py-3 px-4 rounded-lg transition-colors hover:bg-red-500">
+                        Hesabı Sil
+                    </button>
+                </div>
+            </div>
+        </main>
+
+        <nav class="fixed bottom-0 left-0 right-0 p-2 glass-effect z-40">
+            <div class="flex justify-around">
+                <button class="nav-item flex flex-col items-center gap-1 text-slate-400 p-2 active" data-tab="mining-tab">
+                    <i data-lucide="gem" class="w-6 h-6"></i>
+                    <span class="text-xs font-medium">Kazım</span>
+                </button>
+                <button class="nav-item flex flex-col items-center gap-1 text-slate-400 p-2" data-tab="tasks-tab">
+                    <i data-lucide="check-square" class="w-6 h-6"></i>
+                    <span class="text-xs font-medium">Görevler</span>
+                </button>
+                <button class="nav-item flex flex-col items-center gap-1 text-slate-400 p-2" data-tab="referral-tab">
+                    <i data-lucide="users" class="w-6 h-6"></i>
+                    <span class="text-xs font-medium">Davet</span>
+                </button>
+                <button class="nav-item flex flex-col items-center gap-1 text-slate-400 p-2" data-tab="airdrop-tab">
+                    <i data-lucide="gift" class="w-6 h-6"></i>
+                    <span class="text-xs font-medium">Airdrop</span>
+                </button>
+                <button class="nav-item flex flex-col items-center gap-1 text-slate-400 p-2" data-tab="partners-tab">
+                    <i data-lucide="handshake" class="w-6 h-6"></i>
+                    <span class="text-xs font-medium">Partnerler</span>
+                </button>
+                <button class="nav-item flex flex-col items-center gap-1 text-slate-400 p-2" data-tab="profile-tab">
+                    <i data-lucide="user" class="w-6 h-6"></i>
+                    <span class="text-xs font-medium">Profil</span>
+                </button>
+            </div>
+        </nav>
+    </div>
+
+    <div id="claim-modal" class="hidden fixed inset-0 bg-black bg-opacity-70 z-50 items-center justify-center p-4">
+        <div class="bg-slate-800 rounded-xl p-6 w-full max-w-sm text-center">
+            <h2 class="text-xl font-bold mb-2">Airdrop Talebi</h2>
+            <p class="text-slate-400 mb-6">Lütfen airdrop'u alacağınız cüzdan adresinizi girin (BEP-20/ERC-20).</p>
+            <input id="wallet-address" type="text" placeholder="0x..." class="w-full bg-slate-900 border border-slate-700 rounded-lg p-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-violet-500 mb-4">
+            <p class="text-sm text-red-400 mb-4">Bu işlem geri alınamaz. Adresinizin doğru olduğundan emin olun.</p>
+            <div class="flex gap-4">
+                <button id="cancel-claim" class="w-full bg-slate-600 text-white font-bold py-3 rounded-lg">İptal</button>
+                <button id="confirm-claim" class="w-full btn-primary text-white font-bold py-3 rounded-lg">Onayla</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="admin-panel-modal" class="hidden fixed inset-0 bg-slate-900 z-50 overflow-y-auto p-4 sm:p-6">
+        <div class="w-full max-w-2xl mx-auto pb-8">
+            <div class="flex justify-between items-center mb-6 sticky top-0 bg-slate-900 py-2">
+                <h2 class="text-2xl font-bold text-white">Yönetici Paneli</h2>
+                <button id="close-admin-panel" class="p-2 rounded-full hover:bg-slate-700">
+                    <i data-lucide="x" class="w-6 h-6 text-slate-400"></i>
+                </button>
+            </div>
+
+            <div class="space-y-8">
+                <div class="glass-effect p-4 rounded-lg">
+                    <h3 class="text-lg font-semibold mb-4 border-b border-slate-700 pb-2">Genel Ayarlar</h3>
+                    <div class="space-y-4">
+                        <div>
+                            <label for="admin-app-title" class="block text-sm font-medium text-slate-300 mb-1">Uygulama Başlığı</label>
+                            <input type="text" id="admin-app-title" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-white focus:outline-none focus:ring-2 focus:ring-violet-500">
+                        </div>
+                        <div>
+                            <label for="admin-logo-url" class="block text-sm font-medium text-slate-300 mb-1">Logo (İkon Adı veya Resim/Video URL'si)</label>
+                            <input type="text" id="admin-logo-url" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-white focus:outline-none focus:ring-2 focus:ring-violet-500" placeholder="örn: gem veya https://site.com/logo.png">
+                            <p class="text-xs text-slate-500 mt-1">Lucide ikon adı ya da .png, .gif, .mp4, .webm uzantılı bir URL girin.</p>
+                        </div>
+                         <div>
+                            <label for="admin-mining-button-text" class="block text-sm font-medium text-slate-300 mb-1">Kazım Butonu Metni</label>
+                            <input type="text" id="admin-mining-button-text" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-white focus:outline-none focus:ring-2 focus:ring-violet-500">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-effect p-4 rounded-lg">
+                    <h3 class="text-lg font-semibold mb-4 border-b border-slate-700 pb-2">Görev Yönetimi</h3>
+                    <div id="admin-tasks-list" class="space-y-3 mb-4">
+                        </div>
+                    <div class="flex flex-wrap items-center gap-2 bg-slate-900 p-2 rounded">
+                        <input type="text" id="admin-new-task-name" placeholder="Görev Adı (örn: Discord Kanalı)" class="w-full sm:w-auto flex-grow bg-slate-800 border border-slate-700 rounded p-1 text-sm">
+                        <input type="url" id="admin-new-task-link" placeholder="Link (örn: https://discord.gg/...)" class="w-full sm:w-auto flex-grow bg-slate-800 border border-slate-700 rounded p-1 text-sm">
+                        <button id="admin-add-task" class="bg-green-600 text-white font-semibold py-2 px-4 rounded-lg hover:bg-green-500 transition-colors">
+                            Yeni Görev Ekle
+                        </button>
+                    </div>
+                </div>
+
+                <div class="glass-effect p-4 rounded-lg">
+                    <h3 class="text-lg font-semibold mb-4 border-b border-slate-700 pb-2">Airdrop Yönetimi</h3>
+                    <div id="admin-airdrop-list" class="space-y-3 mb-4">
+                        </div>
+                    <button id="admin-add-airdrop" class="w-full bg-green-600 text-white font-semibold py-2 px-4 rounded-lg hover:bg-green-500 transition-colors">
+                        Yeni Airdrop Ekle
+                    </button>
+                </div>
+
+                <div class="glass-effect p-4 rounded-lg">
+                    <h3 class="text-lg font-semibold mb-4 border-b border-slate-700 pb-2">Partner Yönetimi</h3>
+                    <div id="admin-partner-list" class="space-y-3 mb-4">
+                        </div>
+                    <button id="admin-add-partner" class="w-full bg-green-600 text-white font-semibold py-2 px-4 rounded-lg hover:bg-green-500 transition-colors">
+                        Yeni Partner Ekle
+                    </button>
+                </div>
+            </div>
+
+            <div class="mt-8">
+                <button id="save-admin-settings" class="w-full btn-primary text-white font-bold py-3 rounded-lg">Değişiklikleri Kaydet ve Kapat</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="hidden fixed bottom-24 left-1/2 -translate-x-1/2 bg-green-500 text-white py-2 px-5 rounded-full text-sm font-semibold shadow-lg">
+        Bildirim Mesajı
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const ADMIN_TELEGRAM_ID = '123456789';
+
+            let state = {
+                loggedIn: false,
+                user: {
+                    username: '',
+                    email: '',
+                    telegramUser: 'telegramuser',
+                    telegramId: '123456789',
+                    registrationDate: new Date().toISOString(),
+                    isAdmin: false
+                },
+                totalPoints: 0,
+                isMining: false,
+                miningEndTime: null,
+                tasks: {},
+                referrals: [
+                    { id: 'ref1', username: 'kullanici_A', status: 'active', joinDate: '2025-09-01' },
+                    { id: 'ref2', username: 'kullanici_B', status: 'passive', joinDate: '2025-09-02' },
+                    { id: 'ref3', username: 'kullanici_C', status: 'active', joinDate: '2025-09-03' }
+                ],
+                referralMultiplier: 1.0,
+                currentClaimCost: 0
+            };
+
+            let appSettings = {};
+
+            const screens = { login: document.getElementById('login-screen'), register: document.getElementById('register-screen'), main: document.getElementById('main-app-screen') };
+            const navItems = document.querySelectorAll('.nav-item');
+            const tabs = document.querySelectorAll('.tab-content');
+            const miningButton = document.getElementById('mining-button');
+            const taskWarning = document.getElementById('task-warning');
+            const totalPointsEl = document.getElementById('total-points');
+            const liveEarningEl = document.getElementById('live-earning');
+            const miningTimerEl = document.getElementById('mining-timer');
+            const taskListContainer = document.getElementById('task-list-container');
+            const toastEl = document.getElementById('toast');
+            const claimModal = document.getElementById('claim-modal');
+            const referralListEl = document.getElementById('referral-list');
+            const referralCountEl = document.getElementById('referral-count');
+            const hashrateDisplayEl = document.getElementById('hashrate-display');
+            const multiplierDisplayEl = document.getElementById('multiplier-display');
+            const adminPanelModal = document.getElementById('admin-panel-modal');
+
+            let miningInterval;
+            let timerInterval;
+
+            const defaultSettings = {
+                appTitle: 'Airdrop Mining App',
+                logoUrl: 'gem',
+                miningButtonText: 'Kazımı Başlat',
+                tasksTitle: 'Görevler',
+                refLinkText: 'Arkadaşlarını Davet Et',
+                airdropTitle: 'Airdrop Pazarı',
+                tasks: [
+                    { id: 'task-telegram', name: 'Telegram Kanalı', description: 'Duyurular için katılın.', link: 'https://t.me/yourchannel', completed: false },
+                    { id: 'task-x', name: 'X (Twitter) Sayfası', description: 'Gelişmeleri takip edin.', link: 'https://x.com/yourpage', completed: false }
+                ],
+                airdrops: [
+                    { id: 'airdrop1', title: 'Token Airdrop #1', cost: 10000, active: true },
+                    { id: 'airdrop2', title: 'Token Airdrop #2', cost: 50000, active: true },
+                ],
+                partners: [
+                    { id: 'partner1', name: 'Partner Proje A', logo: 'https://assets.website-files.com/62c0199553f1d87e384c1737/62e841f2378c2e1f23f7902d_logo-notcoin.svg', website: 'https://partnera.com', telegram: 'https://t.me/partnera', x: 'https://x.com/partnera' },
+                    { id: 'partner2', name: 'Partner Proje B', logo: 'https://assets.website-files.com/62c0199553f1d87e384c1737/62e841f2378c2e1f23f7902d_logo-notcoin.svg', website: 'https://partnerb.com', telegram: 'https://t.me/partnerb', x: 'https://x.com/partnerb' }
+                ]
+            };
+
+            const showScreen = (screenName) => {
+                Object.values(screens).forEach(s => s.classList.replace('flex', 'hidden') || s.classList.add('hidden'));
+                screens[screenName].classList.replace('hidden', 'flex');
+            };
+
+            const showTab = (tabName) => {
+                tabs.forEach(tab => tab.classList.remove('active'));
+                document.getElementById(tabName).classList.add('active');
+            };
+
+            const showToast = (message, isSuccess = true) => {
+                toastEl.textContent = message;
+                toastEl.className = 'fixed bottom-24 left-1/2 -translate-x-1/2 text-white py-2 px-5 rounded-full text-sm font-semibold shadow-lg';
+                toastEl.classList.add(isSuccess ? 'bg-green-500' : 'bg-red-500');
+                setTimeout(() => {
+                    toastEl.classList.add('hidden');
+                }, 3000);
+            };
+
+            const loadState = () => {
+                const savedState = localStorage.getItem('miningAppState');
+                if (savedState) {
+                    state = JSON.parse(savedState);
+                    if (state.miningEndTime) state.miningEndTime = new Date(state.miningEndTime).getTime();
+                }
+            };
+
+            const saveState = () => localStorage.setItem('miningAppState', JSON.stringify(state));
+
+            const renderLogo = () => {
+                const logoContainer = document.getElementById('logo-container');
+                const url = appSettings.logoUrl || 'gem';
+                logoContainer.innerHTML = '';
+                const isImage = /\.(jpeg|jpg|gif|png|svg)$/i.test(url);
+                const isVideo = /\.(mp4|webm)$/i.test(url);
+
+                if (isImage) {
+                    const img = document.createElement('img');
+                    img.src = url;
+                    img.alt = 'Logo';
+                    logoContainer.appendChild(img);
+                } else if (isVideo) {
+                    const video = document.createElement('video');
+                    video.src = url;
+                    video.autoplay = true;
+                    video.loop = true;
+                    video.muted = true;
+                    video.playsInline = true;
+                    logoContainer.appendChild(video);
+                } else {
+                    const icon = document.createElement('i');
+                    icon.dataset.lucide = url;
+                    icon.className = 'w-24 h-24 sm:w-32 sm:h-32 text-white';
+                    logoContainer.appendChild(icon);
+                    lucide.createIcons();
+                }
+            };
+
+            const loadAppSettings = () => {
+                const savedSettings = localStorage.getItem('appSettings');
+                appSettings = savedSettings ? JSON.parse(savedSettings) : defaultSettings;
+                document.title = appSettings.appTitle;
+                document.getElementById('appTitle').textContent = appSettings.appTitle;
+                document.getElementById('miningButtonText').textContent = appSettings.miningButtonText;
+                document.getElementById('tasksTitle').textContent = appSettings.tasksTitle;
+                document.getElementById('refLinkText').textContent = appSettings.refLinkText;
+                document.getElementById('airdropTitle').textContent = appSettings.airdropTitle;
+                renderLogo();
+            };
+
+            const saveAppSettings = () => {
+                localStorage.setItem('appSettings', JSON.stringify(appSettings));
+                loadAppSettings();
+                renderTasks();
+                renderAirdrops();
+                renderPartners();
+            };
+
+            const renderTasks = () => {
+                taskListContainer.innerHTML = '';
+                if (!appSettings.tasks) return;
+
+                appSettings.tasks.forEach(task => {
+                    const taskCompleted = state.tasks[task.id];
+                    const taskEl = document.createElement('div');
+                    taskEl.className = `glass-effect p-4 rounded-lg flex justify-between items-center`;
+                    taskEl.innerHTML = `
+                        <div>
+                            <h3 class="font-semibold">${task.name}</h3>
+                            <p class="text-sm text-slate-400">${task.description}</p>
+                        </div>
+                        <a href="${task.link}" target="_blank">
+                            <button id="${task.id}" class="task-btn bg-slate-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors ${taskCompleted ? 'task-completed' : ''}">
+                                ${taskCompleted ? 'Tamamlandı' : 'Git'}
+                            </button>
+                        </a>
+                    `;
+                    taskListContainer.appendChild(taskEl);
+                });
+
+                document.querySelectorAll('.task-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const taskId = e.currentTarget.id;
+                        setTimeout(() => {
+                           if (!state.tasks[taskId]) {
+                                state.tasks[taskId] = true;
+                                showToast(`${appSettings.tasks.find(t => t.id === taskId)?.name} görevi tamamlandı!`, true);
+                                updateUI();
+                                saveState();
+                           }
+                        }, 1000);
+                    });
+                });
+            };
+
+            const renderAirdrops = () => {
+                const container = document.getElementById('airdrop-list-container');
+                container.innerHTML = '';
+                if (!appSettings.airdrops) return;
+
+                appSettings.airdrops.forEach(airdrop => {
+                    const disabled = !airdrop.active;
+                    const airdropEl = document.createElement('div');
+                    airdropEl.className = `glass-effect p-4 rounded-lg flex justify-between items-center ${disabled ? 'opacity-50' : ''}`;
+                    airdropEl.innerHTML = `
+                        <div>
+                            <h3 class="font-semibold">${airdrop.title}</h3>
+                            <p class="text-sm text-amber-400 font-bold">${airdrop.cost.toLocaleString()} Puan</p>
+                        </div>
+                        <button data-cost="${airdrop.cost}" class="claim-btn btn-primary text-white font-semibold py-2 px-4 rounded-lg" ${disabled ? 'disabled' : ''}>
+                            Talep Et
+                        </button>
+                    `;
+                    container.appendChild(airdropEl);
+                });
+
+                document.querySelectorAll('.claim-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        if (e.currentTarget.disabled) return;
+                        state.currentClaimCost = parseInt(btn.dataset.cost);
+                        claimModal.classList.replace('hidden', 'flex');
+                    });
+                });
+                updateUI();
+            };
+
+            const renderPartners = () => {
+                const container = document.getElementById('partner-list-container');
+                container.innerHTML = '';
+                if (!appSettings.partners) return;
+
+                appSettings.partners.forEach(partner => {
+                    const partnerEl = document.createElement('div');
+                    partnerEl.className = `glass-effect p-4 rounded-lg`;
+                    partnerEl.innerHTML = `
+                        <div class="flex items-center gap-4 mb-4">
+                            ${partner.logo ? `<img src="${partner.logo}" alt="${partner.name} Logo" class="w-16 h-16 rounded-full object-cover">` : `<i data-lucide="handshake" class="w-16 h-16 text-violet-400"></i>`}
+                            <div>
+                                <h3 class="font-semibold text-lg">${partner.name}</h3>
+                                ${partner.website ? `<a href="${partner.website}" target="_blank" class="text-violet-400 text-sm hover:underline">${partner.website.replace(/(^\w+:|^)\/\//, '').replace('www.', '')}</a>` : ''}
+                            </div>
+                        </div>
+                        <div class="flex gap-4">
+                            ${partner.telegram ? `<a href="${partner.telegram}" target="_blank" class="text-2xl"><i data-lucide="send" class="w-6 h-6 text-blue-400"></i></a>` : ''}
+                            ${partner.x ? `<a href="${partner.x}" target="_blank" class="text-2xl"><i data-lucide="twitter" class="w-6 h-6 text-slate-400"></i></a>` : ''}
+                            </div>
+                    `;
+                    container.appendChild(partnerEl);
+                });
+                lucide.createIcons();
+            };
+
+            const openAdminPanel = () => {
+                document.getElementById('admin-app-title').value = appSettings.appTitle;
+                document.getElementById('admin-logo-url').value = appSettings.logoUrl;
+                document.getElementById('admin-mining-button-text').value = appSettings.miningButtonText;
+                document.getElementById('admin-tasks-title').value = appSettings.tasksTitle;
+                document.getElementById('admin-ref-link-text').value = appSettings.refLinkText;
+                document.getElementById('admin-airdrop-title').value = appSettings.airdropTitle;
+                renderAdminTaskList();
+                renderAdminAirdropList();
+                renderAdminPartnerList();
+                adminPanelModal.classList.replace('hidden', 'flex');
+            };
+
+            const closeAdminPanel = () => adminPanelModal.classList.replace('flex', 'hidden');
+
+            const renderAdminTaskList = () => {
+                const listEl = document.getElementById('admin-tasks-list');
+                listEl.innerHTML = '';
+                if (!appSettings.tasks) appSettings.tasks = [];
+
+                appSettings.tasks.forEach((task, index) => {
+                    const itemEl = document.createElement('div');
+                    itemEl.className = 'flex flex-wrap items-center gap-2 bg-slate-900 p-2 rounded';
+                    itemEl.innerHTML = `
+                        <input type="text" value="${task.name}" placeholder="Görev Adı" class="admin-task-name w-full sm:w-auto flex-grow bg-slate-800 border border-slate-700 rounded p-1 text-sm">
+                        <input type="url" value="${task.link}" placeholder="Link" class="admin-task-link w-full sm:w-auto flex-grow bg-slate-800 border border-slate-700 rounded p-1 text-sm">
+                        <button class="admin-remove-task text-red-400 p-1 hover:bg-slate-700 rounded" data-index="${index}"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                    `;
+                    listEl.appendChild(itemEl);
+                });
+                lucide.createIcons();
+
+                document.querySelectorAll('.admin-remove-task').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const index = e.currentTarget.dataset.index;
+                        appSettings.tasks.splice(index, 1);
+                        renderAdminTaskList();
+                    });
+                });
+            };
+
+            const renderAdminAirdropList = () => {
+                const listEl = document.getElementById('admin-airdrop-list');
+                listEl.innerHTML = '';
+                if (!appSettings.airdrops) appSettings.airdrops = [];
+
+                appSettings.airdrops.forEach((airdrop, index) => {
+                    const itemEl = document.createElement('div');
+                    itemEl.className = 'flex flex-wrap items-center gap-2 bg-slate-900 p-2 rounded';
+                    itemEl.innerHTML = `
+                        <input type="text" value="${airdrop.title}" placeholder="Airdrop Adı" class="admin-airdrop-title w-full sm:w-auto flex-grow bg-slate-800 border border-slate-700 rounded p-1 text-sm">
+                        <input type="number" value="${airdrop.cost}" placeholder="Puan" class="admin-airdrop-cost w-28 bg-slate-800 border border-slate-700 rounded p-1 text-sm">
+                        <label class="flex items-center gap-1 text-sm text-slate-300"><input type="checkbox" class="admin-airdrop-active" ${airdrop.active ? 'checked' : ''}>Aktif</label>
+                        <button class="admin-remove-airdrop text-red-400 p-1 hover:bg-slate-700 rounded" data-index="${index}"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                    `;
+                    listEl.appendChild(itemEl);
+                });
+                lucide.createIcons();
+
+                document.querySelectorAll('.admin-remove-airdrop').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const index = e.currentTarget.dataset.index;
+                        appSettings.airdrops.splice(index, 1);
+                        renderAdminAirdropList();
+                    });
+                });
+            };
+
+            const renderAdminPartnerList = () => {
+                const listEl = document.getElementById('admin-partner-list');
+                listEl.innerHTML = '';
+                if (!appSettings.partners) appSettings.partners = [];
+
+                appSettings.partners.forEach((partner, index) => {
+                    const itemEl = document.createElement('div');
+                    itemEl.className = 'bg-slate-900 p-3 rounded space-y-2';
+                    itemEl.innerHTML = `
+                        <div class="flex items-center gap-2">
+                            <input type="text" value="${partner.name}" placeholder="Partner Adı" class="admin-partner-name flex-grow bg-slate-800 border border-slate-700 rounded p-1 text-sm">
+                            <button class="admin-remove-partner text-red-400 p-1 hover:bg-slate-700 rounded" data-index="${index}"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                        </div>
+                        <input type="url" value="${partner.logo}" placeholder="Logo URL" class="admin-partner-logo w-full bg-slate-800 border border-slate-700 rounded p-1 text-sm">
+                        <input type="url" value="${partner.website}" placeholder="Web Sitesi URL" class="admin-partner-website w-full bg-slate-800 border border-slate-700 rounded p-1 text-sm">
+                        <input type="url" value="${partner.telegram}" placeholder="Telegram URL" class="admin-partner-telegram w-full bg-slate-800 border border-slate-700 rounded p-1 text-sm">
+                        <input type="url" value="${partner.x}" placeholder="X (Twitter) URL" class="admin-partner-x w-full bg-slate-800 border border-slate-700 rounded p-1 text-sm">
+                    `;
+                    listEl.appendChild(itemEl);
+                });
+                lucide.createIcons();
+
+                document.querySelectorAll('.admin-remove-partner').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const index = e.currentTarget.dataset.index;
+                        appSettings.partners.splice(index, 1);
+                        renderAdminPartnerList();
+                    });
+                });
+            };
+
+
+            const saveAdminSettings = () => {
+                appSettings.appTitle = document.getElementById('admin-app-title').value;
+                appSettings.logoUrl = document.getElementById('admin-logo-url').value;
+                appSettings.miningButtonText = document.getElementById('admin-mining-button-text').value;
+                appSettings.tasksTitle = document.getElementById('admin-tasks-title').value;
+                appSettings.refLinkText = document.getElementById('admin-ref-link-text').value;
+                appSettings.airdropTitle = document.getElementById('admin-airdrop-title').value;
+
+                const updatedTasks = [];
+                document.querySelectorAll('#admin-tasks-list > div').forEach((item, index) => {
+                    const taskId = appSettings.tasks[index]?.id || `task_${Date.now()}_${index}`;
+                    const taskName = item.querySelector('.admin-task-name').value;
+                    const taskLink = item.querySelector('.admin-task-link').value;
+                    updatedTasks.push({ id: taskId, name: taskName, description: '', link: taskLink, completed: false });
+                });
+                appSettings.tasks = updatedTasks;
+
+                const updatedAirdrops = [];
+                document.querySelectorAll('#admin-airdrop-list > div').forEach((item, index) => {
+                     updatedAirdrops.push({
+                         id: appSettings.airdrops[index]?.id || `airdrop_new_${Date.now()}`,
+                         title: item.querySelector('.admin-airdrop-title').value,
+                         cost: parseInt(item.querySelector('.admin-airdrop-cost').value) || 0,
+                         active: item.querySelector('.admin-airdrop-active').checked
+                     });
+                });
+                appSettings.airdrops = updatedAirdrops;
+
+                const updatedPartners = [];
+                document.querySelectorAll('#admin-partner-list > div').forEach((item, index) => {
+                    updatedPartners.push({
+                        id: appSettings.partners[index]?.id || `partner_new_${Date.now()}`,
+                        name: item.querySelector('.admin-partner-name').value,
+                        logo: item.querySelector('.admin-partner-logo').value,
+                        website: item.querySelector('.admin-partner-website').value,
+                        telegram: item.querySelector('.admin-partner-telegram').value,
+                        x: item.querySelector('.admin-partner-x').value,
+                    });
+                });
+                appSettings.partners = updatedPartners;
+
+
+                saveAppSettings();
+                showToast('Ayarlar başarıyla kaydedildi!', true);
+                closeAdminPanel();
+            };
+
+            const calculateMultiplier = () => {
+                const activeReferrals = state.referrals.filter(ref => ref.status === 'active').length;
+                state.referralMultiplier = 1.0 + (activeReferrals * 0.2);
+            };
+
+            const renderReferrals = () => {
+                referralListEl.innerHTML = '';
+                if (state.referrals.length === 0) {
+                    referralListEl.innerHTML = `<p class="text-center text-slate-500 text-sm">Henüz kimseyi davet etmedin.</p>`;
+                    return;
+                }
+                state.referrals.forEach(ref => {
+                    const refItem = document.createElement('div');
+                    refItem.className = 'flex justify-between items-center bg-slate-700 p-3 rounded-lg';
+                    refItem.innerHTML = `
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="${ref.status === 'active' ? 'check-circle' : 'minus-circle'}" class="w-5 h-5 ${ref.status === 'active' ? 'text-green-400' : 'text-slate-400'}"></i>
+                            <p class="font-medium">${ref.username}</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-xs ${ref.status === 'active' ? 'text-green-400' : 'text-slate-400'}">${ref.status === 'active' ? 'Aktif' : 'Pasif'}</p>
+                        </div>
+                    `;
+                    referralListEl.appendChild(refItem);
+                });
+                 lucide.createIcons();
+            };
+
+            const updateUI = () => {
+                state.user.isAdmin = (state.user.telegramId === ADMIN_TELEGRAM_ID);
+                const adminBtn = document.getElementById('admin-panel-btn');
+                if (adminBtn) {
+                    if (state.user.isAdmin) {
+                        adminBtn.classList.remove('hidden');
+                    } else {
+                        adminBtn.classList.add('hidden');
+                    }
+                }
+                document.getElementById('display-username').textContent = state.user.username || 'Kullanıcı';
+                document.getElementById('display-telegram-user').textContent = '@' + state.user.telegramUser;
+                document.getElementById('referral-link').value = `https://t.me/yourairdrop_bot?start=${state.user.telegramId}`;
+                document.getElementById('profile-username').textContent = state.user.username || 'N/A';
+                document.getElementById('profile-email').textContent = state.user.email || 'N/A';
+                document.getElementById('profile-telegram').textContent = '@' + state.user.telegramUser;
+                const completedTasks = Object.values(state.tasks).filter(Boolean).length;
+                const totalTasks = Object.keys(state.tasks).length;
+                document.getElementById('profile-tasks-count').textContent = `${completedTasks} / ${totalTasks}`;
+                totalPointsEl.textContent = state.totalPoints.toFixed(4);
+
+                const allTasksDone = totalTasks > 0 && completedTasks === totalTasks;
+                document.querySelectorAll('.task-btn').forEach(btn => {
+                    const taskId = btn.id;
+                    if (state.tasks[taskId]) {
+                        btn.textContent = 'Tamamlandı';
+                        btn.classList.add('task-completed');
+                        btn.disabled = true;
+                    }
+                });
+
+                calculateMultiplier();
+                hashrateDisplayEl.textContent = `${(100 * state.referralMultiplier).toFixed(0)}/gün`;
+                multiplierDisplayEl.textContent = `x${state.referralMultiplier.toFixed(1)}`;
+
+                if (state.isMining) {
+                    miningButton.firstElementChild.textContent = 'Kazım Yapılıyor...';
+                    miningButton.disabled = true;
+                    miningButton.classList.remove('pulse-animation');
+                    taskWarning.classList.add('hidden');
+                } else {
+                    miningButton.firstElementChild.textContent = appSettings.miningButtonText || 'Kazımı Başlat';
+                    miningButton.disabled = !allTasksDone;
+                    if(allTasksDone){
+                        miningButton.classList.add('pulse-animation');
+                        taskWarning.classList.add('hidden');
+                    } else {
+                        miningButton.classList.remove('pulse-animation');
+                        taskWarning.classList.remove('hidden');
+                    }
+                }
+
+                referralCountEl.textContent = state.referrals.length;
+                renderReferrals();
+
+                document.querySelectorAll('.claim-btn').forEach(btn => {
+                    const cost = parseInt(btn.dataset.cost);
+                    btn.disabled = state.totalPoints < cost || !allTasksDone || btn.hasAttribute('disabled');
+                });
+            };
+
+            const startMining = () => {
+                const completedTasks = Object.values(state.tasks).filter(Boolean).length;
+                const totalTasks = Object.keys(state.tasks).length;
+                const allTasksDone = totalTasks > 0 && completedTasks === totalTasks;
+                if (!allTasksDone) {
+                    showToast('Lütfen önce tüm görevleri tamamlayın.', false);
+                    return;
+                }
+                state.isMining = true;
+                state.miningEndTime = Date.now() + (24 * 60 * 60 * 1000);
+                saveState();
+                initMiningTimers();
+                updateUI();
+            };
+
+            const initMiningTimers = () => {
+                calculateMultiplier();
+                const pointsPerSecond = (100 * state.referralMultiplier) / (24 * 3600);
+
+                const now = Date.now();
+                let pointsToAdd = 0;
+                if (state.miningEndTime && state.miningEndTime > now) {
+                    const timePassed = now - (state.miningEndTime - 24 * 3600 * 1000);
+                    pointsToAdd = (timePassed / 1000) * pointsPerSecond;
+                } else {
+                    state.isMining = false;
+                    liveEarningEl.textContent = '0.0000';
+                    miningTimerEl.textContent = '24:00:00';
+                    saveState();
+                    return;
+                }
+
+                liveEarningEl.textContent = pointsToAdd.toFixed(4);
+                let sessionEarnings = pointsToAdd;
+
+                clearInterval(miningInterval);
+                clearInterval(timerInterval);
+
+                miningInterval = setInterval(() => {
+                    if (state.miningEndTime - Date.now() > 0) {
+                        state.totalPoints += pointsPerSecond;
+                        sessionEarnings += pointsPerSecond;
+                        liveEarningEl.textContent = sessionEarnings.toFixed(4);
+                        totalPointsEl.textContent = state.totalPoints.toFixed(4);
+                    } else {
+                        clearInterval(miningInterval);
+                        clearInterval(timerInterval);
+                        state.isMining = false;
+                        liveEarningEl.textContent = '0.0000';
+                        showToast('Kazım seansı tamamlandı!', true);
+                        updateUI();
+                        saveState();
+                    }
+                }, 1000);
+                timerInterval = setInterval(updateTimer, 1000);
+                updateUI();
+            };
+
+            const updateTimer = () => {
+                if (!state.isMining || !state.miningEndTime) return;
+                const remaining = state.miningEndTime - Date.now();
+                if(remaining <= 0) return;
+                const hours = Math.floor((remaining / (1000 * 60 * 60)));
+                const minutes = Math.floor((remaining / 1000 / 60) % 60);
+                const seconds = Math.floor((remaining / 1000) % 60);
+                miningTimerEl.textContent = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+            };
+
+            navItems.forEach(item => {
+                item.addEventListener('click', () => {
+                    navItems.forEach(nav => nav.classList.remove('active'));
+                    item.classList.add('active');
+                    showTab(item.dataset.tab);
+                });
+            });
+
+            document.getElementById('show-register').addEventListener('click', (e) => { e.preventDefault(); showScreen('register'); });
+            document.getElementById('show-login').addEventListener('click', (e) => { e.preventDefault(); showScreen('login'); });
+
+            document.getElementById('login-btn').addEventListener('click', () => {
+                const email = document.getElementById('login-email').value;
+                if(email) {
+                    state.loggedIn = true;
+                    state.user.email = email;
+                    state.user.username = state.user.username || email.split('@')[0];
+                    saveState();
+                    showScreen('main');
+                    initApp();
+                } else { showToast('Lütfen e-posta girin.', false); }
+            });
+
+            document.getElementById('register-btn').addEventListener('click', () => {
+                const username = document.getElementById('register-username').value;
+                const email = document.getElementById('register-email').value;
+                const password = document.getElementById('register-password').value;
+                if(username && email && password) {
+                    state = { ...state, loggedIn: true, user: { ...state.user, username, email } };
+                    saveState();
+                    showScreen('main');
+                    initApp();
+                    showToast(`Hoş geldin, ${username}!`, true);
+                } else { showToast('Tüm alanları doldurun.', false); }
+            });
+
+            miningButton.addEventListener('click', startMining);
+
+            document.getElementById('copy-ref-link').addEventListener('click', () => {
+                navigator.clipboard.writeText(document.getElementById('referral-link').value).then(() => {
+                    showToast('Davet linki kopyalandı!', true);
+                });
+            });
+
+            document.getElementById('cancel-claim').addEventListener('click', () => claimModal.classList.replace('flex', 'hidden'));
+            document.getElementById('confirm-claim').addEventListener('click', () => {
+                const walletAddress = document.getElementById('wallet-address').value;
+                if (!walletAddress.startsWith('0x') || walletAddress.length < 42) {
+                    showToast('Lütfen geçerli bir cüzdan adresi girin.', false);
+                    return;
+                }
+                if(state.totalPoints >= state.currentClaimCost) {
+                    state.totalPoints -= state.currentClaimCost;
+                    claimModal.classList.replace('flex', 'hidden');
+                    document.getElementById('wallet-address').value = '';
+                    showToast('Airdrop talebiniz alındı!', true);
+                    updateUI();
+                    saveState();
+                } else { showToast('Yetersiz puan!', false); }
+            });
+
+            document.getElementById('logout-btn').addEventListener('click', () => {
+                localStorage.removeItem('miningAppState');
+                window.location.reload();
+            });
+
+            document.getElementById('delete-account-btn').addEventListener('click', () => {
+                if (confirm("Hesabınızı kalıcı olarak silmek istediğinizden emin misiniz? Bu işlem geri alınamaz!")) {
+                    localStorage.clear();
+                    window.location.reload();
+                }
+            });
+
+            document.getElementById('admin-panel-btn').addEventListener('click', openAdminPanel);
+            document.getElementById('close-admin-panel').addEventListener('click', closeAdminPanel);
+            document.getElementById('save-admin-settings').addEventListener('click', saveAdminSettings);
+
+            document.getElementById('admin-add-task').addEventListener('click', () => {
+                const name = document.getElementById('admin-new-task-name').value;
+                const link = document.getElementById('admin-new-task-link').value;
+                if (name && link) {
+                    appSettings.tasks.push({ id: `task_${Date.now()}`, name, description: '', link, completed: false });
+                    document.getElementById('admin-new-task-name').value = '';
+                    document.getElementById('admin-new-task-link').value = '';
+                    renderAdminTaskList();
+                } else { showToast('Lütfen görev adı ve linki girin.', false); }
+            });
+            document.getElementById('admin-add-airdrop').addEventListener('click', () => {
+                appSettings.airdrops.push({ id: `new_airdrop_${Date.now()}`, title: 'Yeni Airdrop', cost: 0, active: true });
+                renderAdminAirdropList();
+            });
+            document.getElementById('admin-add-partner').addEventListener('click', () => {
+                appSettings.partners.push({ id: `new_partner_${Date.now()}`, name: 'Yeni Partner', logo: '', website: '', telegram: '', x: '' });
+                renderAdminPartnerList();
+            });
+
+
+            function initApp() {
+                loadAppSettings();
+                renderTasks();
+                renderAirdrops();
+                renderPartners();
+                updateUI();
+                if(state.isMining) initMiningTimers();
+                const defaultTab = document.querySelector('.nav-item.active')?.dataset.tab || 'mining-tab';
+                showTab(defaultTab);
+            }
+
+            loadState();
+            if (state.loggedIn) {
+                showScreen('main');
+                initApp();
+            } else {
+                showScreen('login');
+                initApp();
+            }
+        });
+    </script>
+</body>
+</html>
